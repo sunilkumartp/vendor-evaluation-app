@@ -49,31 +49,31 @@
 }
 
 :root {
-  --background: oklch(0.97 0 0); /* #F5F5F5 */
-  --foreground: oklch(0.2 0 0); /* #212121 */
-  --card: oklch(1 0 0); /* #FFFFFF */
+  --background: oklch(0.97 0 0);
+  --foreground: oklch(0.2 0 0);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0 0);
-  --primary: oklch(0.53 0.16 256); /* Material Blue #1976D2 */
+  --primary: oklch(0.53 0.16 256);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.6 0.2 350); /* Material Pink #E91E63 */
+  --secondary: oklch(0.6 0.2 350);
   --secondary-foreground: oklch(1 0 0);
-  --muted: oklch(0.92 0 0); /* #E0E0E0 */
-  --muted-foreground: oklch(0.5 0 0); /* #757575 */
+  --muted: oklch(0.92 0 0);
+  --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.92 0 0);
   --accent-foreground: oklch(0.2 0 0);
-  --destructive: oklch(0.5 0.2 25); /* #D32F2F */
-  --border: oklch(0.9 0 0); /* #E0E0E0 */
+  --destructive: oklch(0.5 0.2 25);
+  --border: oklch(0.9 0 0);
   --input: oklch(0.9 0 0);
   --ring: oklch(0.53 0.16 256);
-  --chart-1: oklch(0.53 0.16 256); /* Blue */
-  --chart-2: oklch(0.6 0.15 180); /* Teal */
-  --chart-3: oklch(0.7 0.15 80); /* Amber */
-  --chart-4: oklch(0.5 0.2 25); /* Red */
-  --chart-5: oklch(0.4 0.15 300); /* Purple */
-  --radius: 0.5rem; /* Material 3 standard curve */
-  --sidebar: oklch(1 0 0); /* #FFFFFF */
+  --chart-1: oklch(0.53 0.16 256);
+  --chart-2: oklch(0.6 0.15 180);
+  --chart-3: oklch(0.7 0.15 80);
+  --chart-4: oklch(0.5 0.2 25);
+  --chart-5: oklch(0.4 0.15 300);
+  --radius: 0.625rem;
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.2 0 0);
   --sidebar-primary: oklch(0.53 0.16 256);
   --sidebar-primary-foreground: oklch(1 0 0);
@@ -84,21 +84,21 @@
 }
 
 .dark {
-  --background: oklch(0.2 0 0); /* #121212 */
+  --background: oklch(0.2 0 0);
   --foreground: oklch(0.95 0 0);
-  --card: oklch(0.25 0 0); /* #1E1E1E */
+  --card: oklch(0.25 0 0);
   --card-foreground: oklch(0.95 0 0);
   --popover: oklch(0.25 0 0);
   --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.65 0.16 256); /* Lighter Blue for Dark Mode #64B5F6 */
+  --primary: oklch(0.65 0.16 256);
   --primary-foreground: oklch(0.1 0 0);
-  --secondary: oklch(0.7 0.2 350); /* Lighter Pink #F06292 */
+  --secondary: oklch(0.7 0.2 350);
   --secondary-foreground: oklch(0.1 0 0);
-  --muted: oklch(0.3 0 0); /* #424242 */
-  --muted-foreground: oklch(0.7 0 0); /* #BDBDBD */
+  --muted: oklch(0.3 0 0);
+  --muted-foreground: oklch(0.7 0 0);
   --accent: oklch(0.3 0 0);
   --accent-foreground: oklch(0.95 0 0);
-  --destructive: oklch(0.6 0.2 25); /* #EF5350 */
+  --destructive: oklch(0.6 0.2 25);
   --border: oklch(0.3 0 0);
   --input: oklch(0.3 0 0);
   --ring: oklch(0.65 0.16 256);
@@ -124,16 +124,135 @@
   body {
     @apply bg-background text-foreground min-h-screen;
   }
-  
-  /* Material Elevation (Shadows) */
-  .material-card {
-    @apply bg-card rounded-[var(--radius)] shadow-[0_2px_1px_-1px_rgba(0,0,0,0.2),0_1px_1px_0_rgba(0,0,0,0.14),0_1px_3px_0_rgba(0,0,0,0.12)] border-0;
+  html {
+    @apply font-sans;
   }
-  
+
+  /* ── Material 3 Elevation System ── */
+  .material-card {
+    @apply bg-card rounded-xl border-0;
+    box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
   .dark .material-card {
     @apply shadow-none border border-border bg-card;
   }
-  html {
-    @apply font-sans;
+
+  .elevation-0 { box-shadow: none; }
+  .elevation-1 { box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); }
+  .elevation-2 { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); }
+  .elevation-3 { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1); }
+  .elevation-4 { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1); }
+
+  /* ── Interactive Card with Hover Lift ── */
+  .card-interactive {
+    @apply bg-card rounded-xl border-0 cursor-pointer;
+    box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .card-interactive:hover {
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+  }
+  .card-interactive:active {
+    transform: translateY(0px);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+  }
+  .dark .card-interactive {
+    @apply border border-border;
+    box-shadow: none;
+  }
+  .dark .card-interactive:hover {
+    @apply border-primary/40;
+    box-shadow: 0 0 0 1px oklch(0.65 0.16 256 / 0.2);
+    transform: translateY(-2px);
+  }
+
+  /* ── Status Badges ── */
+  .status-draft { @apply bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400; }
+  .status-active { @apply bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400; }
+  .status-evaluation { @apply bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400; }
+  .status-closed { @apply bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400; }
+
+  /* ── Category Badges ── */
+  .category-it { @apply bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400; }
+  .category-construction { @apply bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400; }
+  .category-consulting { @apply bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400; }
+  .category-default { @apply bg-gray-50 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400; }
+
+  /* ── Progress Bar ── */
+  .progress-bar {
+    @apply h-2 rounded-full overflow-hidden;
+    background: oklch(0.92 0 0);
+  }
+  .dark .progress-bar {
+    background: oklch(0.3 0 0);
+  }
+  .progress-bar-fill {
+    @apply h-full rounded-full transition-all duration-500 ease-out;
+    background: linear-gradient(90deg, oklch(0.53 0.16 256), oklch(0.6 0.15 180));
+  }
+
+  /* ── Section Headers ── */
+  .section-header {
+    @apply relative pb-4 mb-6;
+  }
+  .section-header::after {
+    content: '';
+    @apply absolute bottom-0 left-0 h-0.5 rounded-full;
+    width: 48px;
+    background: linear-gradient(90deg, oklch(0.53 0.16 256), oklch(0.6 0.2 350));
+  }
+
+  /* ── Stat Card Gradient Borders ── */
+  .stat-card {
+    @apply bg-card rounded-xl border-0 relative overflow-hidden;
+    box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .dark .stat-card {
+    @apply shadow-none border border-border bg-card;
+  }
+  .stat-card::before {
+    content: '';
+    @apply absolute top-0 left-0 right-0 h-1;
+    background: linear-gradient(90deg, oklch(0.53 0.16 256), oklch(0.6 0.15 180));
+  }
+
+  /* ── Smooth page transitions ── */
+  .page-enter {
+    animation: pageEnter 0.4s ease-out;
+  }
+  @keyframes pageEnter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Milestone Timeline ── */
+  .timeline-dot {
+    @apply w-3 h-3 rounded-full border-2 border-white dark:border-neutral-950;
+    box-shadow: 0 0 0 2px oklch(0.53 0.16 256);
+  }
+  .timeline-dot-completed {
+    @apply bg-green-500;
+    box-shadow: 0 0 0 2px oklch(0.6 0.15 150);
+  }
+  .timeline-dot-active {
+    @apply bg-blue-500;
+    box-shadow: 0 0 0 2px oklch(0.53 0.16 256);
+  }
+  .timeline-dot-pending {
+    @apply bg-neutral-300 dark:bg-neutral-600;
+    box-shadow: 0 0 0 2px oklch(0.7 0 0);
+  }
+
+  /* ── Score Colors ── */
+  .score-fulfilled { @apply bg-green-500 text-white; }
+  .score-partial { @apply bg-amber-500 text-white; }
+  .score-deficient { @apply bg-red-500 text-white; }
+
+  /* ── Formula Display ── */
+  .formula-block {
+    @apply font-mono text-xs bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2;
   }
 }

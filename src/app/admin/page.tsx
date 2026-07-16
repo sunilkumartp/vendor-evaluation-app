@@ -1,217 +1,329 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useEvaluationStore } from '@/store/evaluationStore';
+import { exportToCSV, exportToJSON, parseCSV, parseJSON } from '@/lib/importExport';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Slider } from '@/components/ui/slider';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, Plus, Edit2, Trash2, Check, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertCircle, Plus, Edit2, Trash2, Check, X, Download, Upload } from 'lucide-react';
 
 export default function AdminPage() {
   const { 
-    requirementGroups, 
-    updateGroupWeightage, 
-    rfps,
-    currentRfpId,
-    updateGlobalWeights,
-    getCurrentUserRole,
-    addGroup,
-    editGroup,
-    deleteGroup
+    getCurrentUserRole, currentRfpId, rfps,
+    evaluationDimensions, addDimension, updateDimension, deleteDimension,
+    requirementGroups, addGroup, updateGroupWeightage, deleteGroup,
+    requirements, addRequirement, deleteRequirement,
+    vendors, addVendor, deleteVendor,
+    users, addUser, deleteUser
   } = useEvaluationStore();
 
-  const userRole = getCurrentUserRole();
-  const currentRfp = rfps.find(r => r.id === currentRfpId);
-  const activeGroups = requirementGroups.filter(g => g.rfpId === currentRfpId);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importType, setImportType] = useState<'vendors' | 'requirements'>('vendors');
 
-  const [newPillarName, setNewPillarName] = useState('');
-  const [editingPillarId, setEditingPillarId] = useState<string | null>(null);
-  const [editingPillarName, setEditingPillarName] = useState('');
+  // Dimension Form
+  const [dimName, setDimName] = useState('');
+  const [dimWeight, setDimWeight] = useState(0);
 
-  const totalGroupWeight = activeGroups.reduce((acc, curr) => acc + curr.weightage, 0);
-  const isWeightValid = totalGroupWeight === 100;
+  // Group Form
+  const [groupName, setGroupName] = useState('');
+  
+  // Requirement Form
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const [reqCode, setReqCode] = useState('');
+  const [reqTitle, setReqTitle] = useState('');
+  const [reqDesc, setReqDesc] = useState('');
+  const [reqWeight, setReqWeight] = useState(1);
 
-  if (userRole !== 'Admin') {
+  // Vendor Form
+  const [vendorName, setVendorName] = useState('');
+  const [vendorContact, setVendorContact] = useState('');
+
+  // User Form
+  const [userName, setUserName] = useState('');
+  const [userEmail, setUserEmail] = useState('');
+  const [userRole, setUserRole] = useState<'SystemAdmin' | 'User'>('User');
+
+  if (getCurrentUserRole() !== 'Admin') {
     return (
-      <div className="flex items-center justify-center h-full min-h-[400px]">
-        <div className="text-center space-y-4">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto" />
-          <h2 className="text-2xl font-bold">Access Denied</h2>
-          <p className="text-neutral-500">Only Admin users can access the Configurator.</p>
-        </div>
+      <div className="flex flex-col items-center justify-center p-20 text-center">
+        <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
+        <h2 className="text-2xl font-bold mb-2">Access Denied</h2>
+        <p className="text-neutral-500">You need Administrator privileges to view this page.</p>
       </div>
     );
   }
 
-  const handleAddPillar = () => {
-    if (newPillarName.trim() && currentRfpId) {
-      addGroup(currentRfpId, newPillarName.trim());
-      setNewPillarName('');
-    }
-  };
+  const currentRfp = rfps.find(r => r.id === currentRfpId);
+  const activeDims = evaluationDimensions.filter(d => d.rfpId === currentRfpId);
+  const dimTotalWeight = activeDims.reduce((sum, d) => sum + d.weight, 0);
+  
+  const activeGroups = requirementGroups.filter(g => g.rfpId === currentRfpId);
+  const groupTotalWeight = activeGroups.reduce((sum, g) => sum + g.weightage, 0);
 
-  const handleSaveEdit = (id: string) => {
-    if (editingPillarName.trim()) {
-      editGroup(id, editingPillarName.trim());
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      let data: any;
+      if (file.name.endsWith('.json')) {
+        data = await parseJSON(file);
+      } else if (file.name.endsWith('.csv')) {
+        data = await parseCSV(file);
+      } else {
+        alert('Unsupported file format');
+        return;
+      }
+
+      if (importType === 'vendors') {
+        data.forEach((item: any) => {
+          if (item.name && item.contact) {
+            addVendor(item.name, item.contact);
+          }
+        });
+        alert('Vendors imported successfully');
+      }
+    } catch (err) {
+      alert('Error parsing file');
     }
-    setEditingPillarId(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">Admin Configurator</h1>
-        <p className="text-neutral-500 mt-2">Adjust evaluation parameters, scoring weightages, and master data for <strong>{currentRfp?.title || 'Unknown Project'}</strong>.</p>
+    <div className="space-y-6 max-w-5xl mx-auto animate-in fade-in duration-500 pb-20">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight mb-2">Admin Configurator</h1>
+        <p className="text-neutral-500">Global settings, masters, and configurations for <span className="font-semibold">{currentRfp?.title || 'System'}</span>.</p>
       </div>
 
-      {!currentRfp ? (
-        <div className="p-8 text-center text-neutral-500 border rounded-xl">Please select an active RFP project from the sidebar to configure it.</div>
-      ) : (
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Global Weightages */}
-        <Card className="material-card">
-          <CardHeader>
-            <CardTitle>Global Weightages</CardTitle>
-            <CardDescription>Adjust the relative importance of RFP vs. Platform Demo.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-8">
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <label className="text-sm font-medium">RFP Response Score</label>
-                <Badge variant="outline" className="font-mono text-sm px-2 py-1">{currentRfp.globalRfpWeight}%</Badge>
-              </div>
-              <Slider
-                value={[currentRfp.globalRfpWeight]}
-                max={100}
-                step={5}
-                onValueChange={(val: any) => {
-                  const newValue = Array.isArray(val) ? val[0] : val;
-                  updateGlobalWeights(currentRfpId, newValue, 100 - newValue);
-                }}
-                className="my-4"
-              />
+      {/* Evaluation Dimensions */}
+      <Card className="material-card">
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Evaluation Dimensions</CardTitle>
+              <CardDescription>Configure scoring dimensions and their relative weights for this RFP.</CardDescription>
             </div>
-            
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <label className="text-sm font-medium">Live Demo Score</label>
-                <Badge variant="outline" className="font-mono text-sm px-2 py-1">{currentRfp.globalDemoWeight}%</Badge>
-              </div>
-              <Slider
-                value={[currentRfp.globalDemoWeight]}
-                max={100}
-                step={5}
-                onValueChange={(val: any) => {
-                  const newValue = Array.isArray(val) ? val[0] : val;
-                  updateGlobalWeights(currentRfpId, 100 - newValue, newValue);
-                }}
-                className="my-4 [&_[role=slider]]:bg-blue-600"
-              />
-            </div>
-
-            <div className="p-4 bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 rounded-lg text-sm">
-              <strong>Note:</strong> Adjusting these sliders instantly recalculates all vendor rankings on the dashboard.
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Group Weightages */}
-        <Card className={`material-card ${!isWeightValid ? 'border-red-500 shadow-sm shadow-red-100' : ''}`}>
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <div>
-                <CardTitle>Master Data: Pillars</CardTitle>
-                <CardDescription>Manage evaluation categories. Total weight must equal 100%.</CardDescription>
-              </div>
-              <Badge variant={isWeightValid ? 'default' : 'destructive'} className="font-mono">
-                Total: {totalGroupWeight}%
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {!isWeightValid && (
-              <div className="p-3 bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400 rounded-md flex gap-2 items-center text-sm mb-4">
-                <AlertCircle className="h-4 w-4" />
-                <span>The sum of all pillar weights must exactly equal 100%.</span>
-              </div>
-            )}
-
-            <div className="flex gap-2 mb-2">
-              <Input 
-                placeholder="New Pillar Name..." 
-                value={newPillarName} 
-                onChange={(e) => setNewPillarName(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleAddPillar()}
-              />
-              <Button onClick={handleAddPillar} disabled={!newPillarName.trim()}>
-                <Plus className="h-4 w-4 mr-2" /> Add
-              </Button>
-            </div>
-            
-            <div className="space-y-4">
-              {activeGroups.map((group) => (
-                <div key={group.id} className="space-y-3 p-4 border rounded-xl bg-neutral-50/50 dark:bg-neutral-900/20 shadow-sm">
-                  <div className="flex justify-between items-center">
-                    
-                    {/* Editable Name Field */}
-                    {editingPillarId === group.id ? (
-                      <div className="flex items-center gap-2 flex-1 mr-4">
-                        <Input 
-                          value={editingPillarName} 
-                          onChange={(e) => setEditingPillarName(e.target.value)} 
-                          onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit(group.id)}
-                          autoFocus
-                          className="h-8 text-sm"
-                        />
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600" onClick={() => handleSaveEdit(group.id)}>
-                          <Check className="h-4 w-4" />
-                        </Button>
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500" onClick={() => setEditingPillarId(null)}>
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1 flex-1">
-                        <label className="text-sm font-medium">{group.name}</label>
-                        <Button size="icon" variant="ghost" className="h-7 w-7 text-neutral-400 hover:text-blue-600" onClick={() => {
-                          setEditingPillarId(group.id);
-                          setEditingPillarName(group.name);
-                        }}>
-                          <Edit2 className="h-3 w-3" />
-                        </Button>
-                        <Button size="icon" variant="ghost" className="h-7 w-7 text-neutral-400 hover:text-red-600" onClick={() => deleteGroup(group.id)}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    )}
-                    
-                    <Badge variant="outline" className="font-mono">{group.weightage}%</Badge>
-                  </div>
-                  
-                  <Slider
-                    value={[group.weightage]}
-                    max={100}
-                    step={5}
-                    onValueChange={(val: any) => {
-                      const newValue = Array.isArray(val) ? val[0] : val;
-                      updateGroupWeightage(group.id, newValue);
-                    }}
+            <Badge variant={dimTotalWeight === 100 ? "default" : "destructive"} className="text-sm">
+              Total Weight: {dimTotalWeight}%
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-4">
+            {activeDims.map(dim => (
+              <div key={dim.id} className="flex items-center gap-4 bg-neutral-50 dark:bg-neutral-900 p-4 rounded-lg border">
+                <div className="w-1/4 font-medium">{dim.name}</div>
+                <div className="flex-1 px-4">
+                  <Slider 
+                    value={[dim.weight]} 
+                    max={100} step={5} 
+                    onValueChange={(val: any) => updateDimension(dim.id, { weight: val[0] ?? val })}
                   />
                 </div>
-              ))}
-              
-              {activeGroups.length === 0 && (
-                <div className="text-center p-4 text-neutral-500 text-sm">
-                  No pillars found. Add one above.
-                </div>
-              )}
+                <Badge variant="outline" className="w-16 justify-center font-mono">{dim.weight}%</Badge>
+                <Button variant="ghost" size="icon" onClick={() => deleteDimension(dim.id)} className="text-red-500">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-4 items-end bg-neutral-50 dark:bg-neutral-900/50 p-4 rounded-lg border border-dashed">
+            <div className="flex-1 grid gap-2">
+              <Label>Dimension Name</Label>
+              <Input value={dimName} onChange={e => setDimName(e.target.value)} placeholder="e.g. Technical Feasibility" />
             </div>
-          </CardContent>
-        </Card>
-      </div>
-      )}
+            <div className="w-32 grid gap-2">
+              <Label>Weight %</Label>
+              <Input type="number" value={dimWeight} onChange={e => setDimWeight(parseInt(e.target.value))} />
+            </div>
+            <Button onClick={() => { if(dimName && dimWeight) { addDimension(currentRfpId, dimName, dimWeight); setDimName(''); setDimWeight(0); } }}>
+              <Plus className="h-4 w-4 mr-2" /> Add
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Pillar Management */}
+      <Card className="material-card">
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Requirement Pillars</CardTitle>
+              <CardDescription>Manage groups of requirements and their weights.</CardDescription>
+            </div>
+            <Badge variant={groupTotalWeight === 100 ? "default" : "destructive"} className="text-sm">
+              Total Weight: {groupTotalWeight}%
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-4">
+            {activeGroups.map(group => (
+              <div key={group.id} className="flex items-center gap-4 bg-neutral-50 dark:bg-neutral-900 p-4 rounded-lg border">
+                <div className="w-1/4 font-medium">{group.name}</div>
+                <div className="flex-1 px-4">
+                  <Slider 
+                    value={[group.weightage]} 
+                    max={100} step={5} 
+                    onValueChange={(val: any) => updateGroupWeightage(group.id, val[0] ?? val)}
+                  />
+                </div>
+                <Badge variant="outline" className="w-16 justify-center font-mono">{group.weightage}%</Badge>
+                <Button variant="ghost" size="icon" onClick={() => deleteGroup(group.id)} className="text-red-500">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-4 items-end bg-neutral-50 dark:bg-neutral-900/50 p-4 rounded-lg border border-dashed">
+            <div className="flex-1 grid gap-2">
+              <Label>Pillar Name</Label>
+              <Input value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="e.g. Security Requirements" />
+            </div>
+            <Button onClick={() => { if(groupName) { addGroup(currentRfpId, groupName); setGroupName(''); } }}>
+              <Plus className="h-4 w-4 mr-2" /> Add Pillar
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Vendor Master */}
+      <Card className="material-card">
+        <CardHeader>
+          <CardTitle>Vendor Master</CardTitle>
+          <CardDescription>Global list of all vendors across the system.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid md:grid-cols-2 gap-4">
+            {vendors.map(vendor => (
+              <div key={vendor.id} className="flex justify-between items-center p-3 border rounded-lg">
+                <div>
+                  <div className="font-semibold text-sm">{vendor.name}</div>
+                  <div className="text-xs text-neutral-500">{vendor.contact}</div>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => deleteVendor(vendor.id)} className="text-red-500">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-4 items-end bg-neutral-50 dark:bg-neutral-900/50 p-4 rounded-lg border border-dashed">
+            <div className="flex-1 grid gap-2">
+              <Label>Vendor Name</Label>
+              <Input value={vendorName} onChange={e => setVendorName(e.target.value)} />
+            </div>
+            <div className="flex-1 grid gap-2">
+              <Label>Contact Info</Label>
+              <Input value={vendorContact} onChange={e => setVendorContact(e.target.value)} />
+            </div>
+            <Button onClick={() => { if(vendorName) { addVendor(vendorName, vendorContact); setVendorName(''); setVendorContact(''); } }}>
+              <Plus className="h-4 w-4 mr-2" /> Add
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* User Master */}
+      <Card className="material-card">
+        <CardHeader>
+          <CardTitle>System Users</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid md:grid-cols-2 gap-4">
+            {users.map(user => (
+              <div key={user.id} className="flex justify-between items-center p-3 border rounded-lg">
+                <div>
+                  <div className="font-semibold text-sm">{user.name}</div>
+                  <div className="text-xs text-neutral-500">{user.email}</div>
+                </div>
+                <Badge variant="outline">{user.globalRole}</Badge>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-4 items-end bg-neutral-50 dark:bg-neutral-900/50 p-4 rounded-lg border border-dashed">
+            <div className="flex-1 grid gap-2">
+              <Label>Name</Label>
+              <Input value={userName} onChange={e => setUserName(e.target.value)} />
+            </div>
+            <div className="flex-1 grid gap-2">
+              <Label>Email</Label>
+              <Input value={userEmail} onChange={e => setUserEmail(e.target.value)} />
+            </div>
+            <div className="w-32 grid gap-2">
+              <Label>Role</Label>
+              <Select value={userRole} onValueChange={(v:any)=>setUserRole(v)}>
+                <SelectTrigger><SelectValue/></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="User">User</SelectItem>
+                  <SelectItem value="SystemAdmin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={() => { if(userName) { addUser({name: userName, email: userEmail, globalRole: userRole}); setUserName(''); } }}>
+              <Plus className="h-4 w-4 mr-2" /> Add
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Import/Export */}
+      <Card className="material-card">
+        <CardHeader>
+          <CardTitle>Data Import & Export</CardTitle>
+          <CardDescription>Manage master data via CSV or JSON.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <h3 className="font-semibold text-sm uppercase tracking-wider text-neutral-500 mb-4">Export Data</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" className="w-full text-xs h-9 justify-start" onClick={() => exportToCSV(vendors, 'vendors')}>
+                  <Download className="mr-2 h-3.5 w-3.5" /> Vendors (CSV)
+                </Button>
+                <Button variant="outline" className="w-full text-xs h-9 justify-start" onClick={() => exportToJSON(vendors, 'vendors')}>
+                  <Download className="mr-2 h-3.5 w-3.5" /> Vendors (JSON)
+                </Button>
+                <Button variant="outline" className="w-full text-xs h-9 justify-start" onClick={() => exportToCSV(activeGroups, 'pillars')}>
+                  <Download className="mr-2 h-3.5 w-3.5" /> Pillars (CSV)
+                </Button>
+                <Button variant="outline" className="w-full text-xs h-9 justify-start" onClick={() => exportToJSON(activeGroups, 'pillars')}>
+                  <Download className="mr-2 h-3.5 w-3.5" /> Pillars (JSON)
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="font-semibold text-sm uppercase tracking-wider text-neutral-500 mb-4">Import Data</h3>
+              <div className="space-y-4">
+                <Select value={importType} onValueChange={(v:any) => setImportType(v)}>
+                  <SelectTrigger><SelectValue/></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="vendors">Vendors Master</SelectItem>
+                    <SelectItem value="requirements">Requirements</SelectItem>
+                  </SelectContent>
+                </Select>
+                
+                <div className="flex gap-2">
+                  <Input type="file" accept=".csv,.json" ref={fileInputRef} className="cursor-pointer" />
+                  <Button onClick={() => fileInputRef.current?.click()} className="whitespace-nowrap bg-neutral-900">
+                    <Upload className="mr-2 h-4 w-4" /> Upload
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
